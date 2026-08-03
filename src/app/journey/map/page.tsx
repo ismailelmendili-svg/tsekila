@@ -1,7 +1,11 @@
 "use client";
 
+import { useMemo } from "react";
 import dynamic from "next/dynamic";
-import { DAYS } from "@/lib/data/trip";
+import { useTripStore } from "@/lib/store";
+import { buildItinerary } from "@/lib/itinerary";
+import { formatDistance } from "@/lib/geo";
+import { SortControl } from "@/components/sort-control";
 import { ACCENT_VARS } from "@/lib/accent";
 
 const TripMap = dynamic(() => import("@/components/trip-map").then((m) => m.TripMap), {
@@ -14,6 +18,15 @@ const TripMap = dynamic(() => import("@/components/trip-map").then((m) => m.Trip
 });
 
 export default function MapPage() {
+  const slots = useTripStore((s) => s.slots);
+  const preferences = useTripStore((s) => s.preferences);
+  const sortMode = useTripStore((s) => s.sortMode);
+
+  const itinerary = useMemo(
+    () => buildItinerary(slots, preferences, sortMode),
+    [slots, preferences, sortMode],
+  );
+
   return (
     <div className="mx-auto flex h-full max-w-3xl flex-col">
       <div className="flex-none px-5 pb-3 pt-6 sm:px-8">
@@ -24,8 +37,10 @@ export default function MapPage() {
           Marrakech, mapped
         </h1>
         <div className="mt-1 text-[12.5px] font-medium text-muted-foreground">
-          9 stops · 3 days · tap a pin
+          {itinerary.totalStops} stops · {itinerary.days.length} days ·{" "}
+          {formatDistance(itinerary.totalDistanceKm)} on foot
         </div>
+        <SortControl className="mt-3" />
       </div>
 
       <div className="relative mx-4 mb-4 flex-1 overflow-hidden rounded-2xl border border-border shadow-[0_14px_34px_-18px_rgba(0,0,0,0.4)] sm:mx-8">
@@ -33,16 +48,16 @@ export default function MapPage() {
       </div>
 
       <div className="flex flex-none flex-wrap justify-center gap-2 px-4 pb-4">
-        {DAYS.map((d) => (
+        {itinerary.days.map(({ day, distanceKm }) => (
           <span
-            key={d.id}
+            key={day.id}
             className="inline-flex items-center gap-1.5 rounded-full bg-card px-2.5 py-1.5 text-[11.5px] font-semibold text-foreground shadow-sm"
           >
             <span
               className="h-2 w-2 rounded-full"
-              style={{ background: ACCENT_VARS[d.accent].deep }}
+              style={{ background: ACCENT_VARS[day.accent].deep }}
             />
-            Day {d.dayNumber} · {d.label.split(" & ")[0]}
+            Day {day.dayNumber} · {formatDistance(distanceKm)}
           </span>
         ))}
       </div>

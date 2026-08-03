@@ -2,11 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Bookmark, Share2, Check, MapPin, CalendarDays, Clock3 } from "lucide-react";
+import { Bookmark, Share2, Check, MapPin, Footprints, Clock3 } from "lucide-react";
 import { useTripStore } from "@/lib/store";
-import { DAYS, STOPS } from "@/lib/data/trip";
+import { buildItinerary } from "@/lib/itinerary";
+import { formatDistance } from "@/lib/geo";
 import { ACCENT_VARS } from "@/lib/accent";
-import { parseVisitMinutes, formatMinutes } from "@/lib/duration";
+import { formatMinutes } from "@/lib/duration";
+import { StopPhoto } from "@/components/stop-photo";
 import { duration, ease } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -21,21 +23,16 @@ const itemVariants = {
 
 export default function SummaryPage() {
   const slots = useTripStore((s) => s.slots);
+  const preferences = useTripStore((s) => s.preferences);
+  const sortMode = useTripStore((s) => s.sortMode);
+  const setActive = useTripStore((s) => s.setActive);
   const [saved, setSaved] = useState(false);
   const [shared, setShared] = useState(false);
 
-  const perDay = useMemo(
-    () =>
-      DAYS.map((day) => {
-        const stops = day.slotIds.map((slotId) => STOPS[slots[slotId].currentStopId]);
-        const minutes = stops.reduce((sum, s) => sum + parseVisitMinutes(s.visit), 0);
-        return { day, stops, minutes };
-      }),
-    [slots],
+  const itinerary = useMemo(
+    () => buildItinerary(slots, preferences, sortMode),
+    [slots, preferences, sortMode],
   );
-
-  const totalStops = perDay.reduce((sum, d) => sum + d.stops.length, 0);
-  const totalMinutes = perDay.reduce((sum, d) => sum + d.minutes, 0);
 
   function handleSave() {
     setSaved(true);
@@ -43,8 +40,15 @@ export default function SummaryPage() {
   }
 
   async function handleShare() {
-    const text = `My Marrakech journey: ${DAYS.length} days, ${totalStops} stops.\n${perDay
-      .map((d) => `Day ${d.day.dayNumber} — ${d.day.label}: ${d.stops.map((s) => s.title).join(", ")}`)
+    const text = `My Marrakech journey: ${itinerary.days.length} days, ${
+      itinerary.totalStops
+    } stops, ${formatDistance(itinerary.totalDistanceKm)} on foot.\n${itinerary.days
+      .map(
+        (d) =>
+          `Day ${d.day.dayNumber} — ${d.day.label}: ${d.stops
+            .map((s) => s.stop.title)
+            .join(", ")}`,
+      )
       .join("\n")}`;
     try {
       await navigator.clipboard.writeText(text);
@@ -70,17 +74,23 @@ export default function SummaryPage() {
         variants={containerVariants}
         className="mt-6 grid grid-cols-3 gap-3"
       >
-        <StatTile variants={itemVariants} icon={<MapPin size={16} />} value={totalStops} label="Stops" />
         <StatTile
           variants={itemVariants}
-          icon={<CalendarDays size={16} />}
-          value={DAYS.length}
-          label="Days"
+          icon={<MapPin size={16} />}
+          value={itinerary.totalStops}
+          label="Stops"
+        />
+        <StatTile
+          variants={itemVariants}
+          icon={<Footprints size={16} />}
+          value={formatDistance(itinerary.totalDistanceKm)}
+          label="On foot"
+          isText
         />
         <StatTile
           variants={itemVariants}
           icon={<Clock3 size={16} />}
-          value={formatMinutes(totalMinutes)}
+          value={formatMinutes(itinerary.totalMinutes)}
           label="Total time"
           isText
         />
@@ -92,34 +102,49 @@ export default function SummaryPage() {
         variants={containerVariants}
         className="mt-6 flex flex-col gap-3"
       >
-        {perDay.map(({ day, stops, minutes }) => (
+        {itinerary.days.map(({ day, stops, distanceKm, minutes }) => (
           <motion.div
             key={day.id}
             variants={itemVariants}
             className="rounded-3xl border border-border bg-card p-4"
           >
-            <div className="mb-2.5 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2.5">
                 <span
-                  className="h-2.5 w-2.5 rounded-full"
+                  className="h-2.5 w-2.5 flex-none rounded-full"
                   style={{ background: ACCENT_VARS[day.accent].deep }}
                 />
-                <span className="font-display text-[17px] text-foreground">
+                <span className="truncate font-display text-[17px] text-foreground">
                   Day {day.dayNumber} · {day.label}
                 </span>
               </div>
-              <span className="text-[12px] font-semibold text-muted-foreground">
-                {formatMinutes(minutes)}
+              <span className="flex flex-none items-center gap-2.5 text-[12px] font-semibold text-muted-foreground">
+                <span className="flex items-center gap-1">
+                  <Footprints size={11} />
+                  {formatDistance(distanceKm)}
+                </span>
+                <span>{formatMinutes(minutes)}</span>
               </span>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {stops.map((s) => (
-                <span
-                  key={s.id}
-                  className="rounded-full bg-background/60 px-2.5 py-1 text-[12px] font-medium text-foreground"
+
+            {/* Photo strip — the day at a glance. */}
+            <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+              {stops.map(({ slotId, stop }) => (
+                <button
+                  key={slotId}
+                  onClick={() => setActive(slotId)}
+                  className="group relative w-[128px] flex-none text-left"
                 >
-                  {s.title}
-                </span>
+                  <StopPhoto stop={stop} sizes="144px" className="h-20 w-full rounded-xl">
+                    <span
+                      className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"
+                      aria-hidden
+                    />
+                  </StopPhoto>
+                  <span className="pointer-events-none absolute inset-x-1.5 bottom-1.5 block truncate text-[11.5px] font-semibold text-white drop-shadow">
+                    {stop.title}
+                  </span>
+                </button>
               ))}
             </div>
           </motion.div>

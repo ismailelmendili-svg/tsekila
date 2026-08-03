@@ -5,13 +5,12 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { Map as MapIcon } from "lucide-react";
 import { useTripStore } from "@/lib/store";
-import { DAYS, STOPS } from "@/lib/data/trip";
+import { buildItinerary } from "@/lib/itinerary";
 import { computeTreeLayout } from "@/lib/layout";
+import { formatDistance } from "@/lib/geo";
 import { tripBadges } from "@/lib/badges";
 import { ACCENT_VARS } from "@/lib/accent";
 import { duration, ease } from "@/lib/motion";
-
-const SLOT_IDS_BY_DAY = Object.fromEntries(DAYS.map((d) => [d.id, d.slotIds]));
 
 const containerVariants = {
   hidden: {},
@@ -36,12 +35,35 @@ const pathVariants = {
 };
 
 export default function TreePage() {
-  const answers = useTripStore((s) => s.answers);
   const slots = useTripStore((s) => s.slots);
+  const preferences = useTripStore((s) => s.preferences);
+  const sortMode = useTripStore((s) => s.sortMode);
   const setActive = useTripStore((s) => s.setActive);
 
-  const layout = useMemo(() => computeTreeLayout(DAYS, SLOT_IDS_BY_DAY), []);
-  const badges = tripBadges(answers);
+  const itinerary = useMemo(
+    () => buildItinerary(slots, preferences, sortMode),
+    [slots, preferences, sortMode],
+  );
+
+  // The tree grows from whatever the itinerary currently is, so trimming days
+  // or reordering by distance reshapes it rather than desyncing from the list.
+  const days = useMemo(() => itinerary.days.map((d) => d.day), [itinerary]);
+  const stopBySlotId = useMemo(
+    () =>
+      Object.fromEntries(
+        itinerary.days.flatMap((d) => d.stops.map((s) => [s.slotId, s.stop])),
+      ),
+    [itinerary],
+  );
+
+  const layout = useMemo(() => {
+    const slotIdsByDay = Object.fromEntries(
+      itinerary.days.map((d) => [d.day.id, d.stops.map((s) => s.slotId)]),
+    );
+    return computeTreeLayout(days, slotIdsByDay);
+  }, [itinerary, days]);
+
+  const badges = tripBadges(preferences);
 
   const rootLinks = layout.links.filter((l) => l.id.startsWith("root-"));
   const leafLinks = layout.links.filter((l) => !l.id.startsWith("root-"));
@@ -62,6 +84,10 @@ export default function TreePage() {
             <h1 className="font-display text-[26px] leading-tight text-foreground sm:text-[30px]">
               Your Marrakech Journey
             </h1>
+            <div className="mt-1 text-[12.5px] font-medium text-muted-foreground">
+              {itinerary.days.length} days · {itinerary.totalStops} stops ·{" "}
+              {formatDistance(itinerary.totalDistanceKm)} on foot
+            </div>
           </div>
           <Link
             href="/journey/map"
@@ -106,7 +132,7 @@ export default function TreePage() {
             <motion.g initial="hidden" animate="show" variants={containerVariants}>
               {rootLinks.map((l) => {
                 const dayId = l.id.split("-")[1];
-                const accent = DAYS.find((d) => d.id === dayId)!.accent;
+                const accent = days.find((d) => d.id === dayId)!.accent;
                 return (
                   <motion.path
                     key={l.id}
@@ -121,7 +147,7 @@ export default function TreePage() {
               })}
               {leafLinks.map((l) => {
                 const dayId = l.id.split("-")[0];
-                const accent = DAYS.find((d) => d.id === dayId)!.accent;
+                const accent = days.find((d) => d.id === dayId)!.accent;
                 return (
                   <motion.path
                     key={l.id}
@@ -162,7 +188,8 @@ export default function TreePage() {
 
             {/* branches */}
             {layout.branches.map((b) => {
-              const day = DAYS.find((d) => d.id === b.dayId)!;
+              const plan = itinerary.days.find((d) => d.day.id === b.dayId)!;
+              const day = plan.day;
               return (
                 <div
                   key={b.id}
@@ -180,7 +207,9 @@ export default function TreePage() {
                   >
                     <span className="flex flex-col items-start">
                       <span className="font-display text-[16px] text-white">{day.label}</span>
-                      <span className="text-[11.5px] font-semibold text-white/80">{day.meta}</span>
+                      <span className="text-[11.5px] font-semibold text-white/80">
+                        {plan.stops.length} stops · {formatDistance(plan.distanceKm)}
+                      </span>
                     </span>
                   </motion.button>
                 </div>
@@ -189,9 +218,8 @@ export default function TreePage() {
 
             {/* leaves */}
             {layout.leaves.map((leaf) => {
-              const slot = slots[leaf.slotId];
-              const stop = STOPS[slot.currentStopId];
-              const day = DAYS.find((d) => d.id === leaf.dayId)!;
+              const stop = stopBySlotId[leaf.slotId];
+              const day = days.find((d) => d.id === leaf.dayId)!;
               return (
                 <div
                   key={leaf.id}

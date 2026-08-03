@@ -40,7 +40,17 @@ export const DAYS: Day[] = [
   },
 ];
 
-// Every stop that can ever appear in a slot — defaults plus swap alternates.
+/**
+ * Every stop that can ever appear in a slot — defaults plus swap alternates.
+ *
+ * `photo` is a real, openly-licensed photograph of the place, sourced from
+ * Wikimedia Commons and vendored into `public/photos/` rather than hotlinked —
+ * Commons rate-limits server-side fetches, which made remote loading flaky.
+ * `sourceUrl` still points at the Commons file page for attribution.
+ * `gradient` is kept as the placeholder shown underneath while the photo loads
+ * and as the fallback if it fails. `tags`, `priceLevel`, `intensity`,
+ * `stepFree` and `suits` are what the recommender scores the free text against.
+ */
 export const STOPS: Record<string, StopDetail> = {
   // Day A — Medina & Souks (terracotta)
   a1: {
@@ -54,6 +64,18 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6258,
     lng: -7.9891,
     gradient: "linear-gradient(135deg,#c4622d,#7a2e12)",
+    photo: {
+      src: "/photos/a1.webp",
+      alt: "Crowds and food stalls filling Jemaa el-Fnaa square at dusk",
+      author: "Boris Macek",
+      license: "CC BY-SA 3.0",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Djemaa_el_Fna.jpg",
+    },
+    tags: ["culture", "food", "photography", "shopping"],
+    priceLevel: 1,
+    intensity: "high",
+    stepFree: true,
+    suits: ["solo", "couple", "family", "friends"],
   },
   a1_alt1: {
     id: "a1_alt1",
@@ -66,6 +88,18 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6238,
     lng: -7.9936,
     gradient: "linear-gradient(135deg,#a8401c,#5e2a16)",
+    photo: {
+      src: "/photos/a1_alt1.webp",
+      alt: "The Koutoubia minaret rising above palm trees",
+      author: "Rol1000",
+      license: "CC BY-SA 4.0",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Marokko0112_(retouched).jpg",
+    },
+    tags: ["history", "nature", "photography", "culture"],
+    priceLevel: 1,
+    intensity: "low",
+    stepFree: true,
+    suits: ["solo", "couple", "family", "friends"],
   },
   a1_alt2: {
     id: "a1_alt2",
@@ -78,6 +112,19 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6197,
     lng: -7.9822,
     gradient: "linear-gradient(135deg,#c4622d,#a8401c)",
+    photo: {
+      src: "/photos/a1_alt2.webp",
+      alt: "A narrow lane in the Mellah, the old Jewish quarter of Marrakech",
+      author: "TomiValny",
+      license: "CC BY-SA 4.0",
+      sourceUrl:
+        "https://commons.wikimedia.org/wiki/File:In_the_narrow_streets_of_Mellah_of_Marrakech.jpg",
+    },
+    tags: ["history", "hidden", "culture"],
+    priceLevel: 1,
+    intensity: "medium",
+    stepFree: false,
+    suits: ["solo", "couple", "friends"],
   },
   a2: {
     id: "a2",
@@ -90,6 +137,19 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.63,
     lng: -7.9884,
     gradient: "linear-gradient(135deg,#c4622d,#a8401c)",
+    photo: {
+      src: "/photos/a2.webp",
+      alt: "Light falling through the reed roof of the covered Souk Semmarine",
+      author: "DimiTalen",
+      license: "CC0",
+      sourceUrl:
+        "https://commons.wikimedia.org/wiki/File:Covered_Souk_Semmarine,_Marrakech,_2008.jpg",
+    },
+    tags: ["shopping", "crafts", "photography", "culture"],
+    priceLevel: 1,
+    intensity: "high",
+    stepFree: false,
+    suits: ["solo", "couple", "friends"],
   },
   a2_alt1: {
     id: "a2_alt1",
@@ -102,6 +162,19 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6294,
     lng: -7.9895,
     gradient: "linear-gradient(135deg,#a8401c,#7a2e12)",
+    photo: {
+      src: "/photos/a2_alt1.webp",
+      alt: "The entrance gate to the dyers' souk in Marrakech",
+      author: "Achille Dassonville / MMSH Phonothèque",
+      license: "Licence Ouverte",
+      sourceUrl:
+        "https://commons.wikimedia.org/wiki/File:Fonds_Achille_Dassonville_(1890-1967)_-_Maroc_-_Plusieurs_passants_%C3%A0_cot%C3%A9_de_la_porte_d%27entr%C3%A9e_externe_du_Souk_des_teinturiers_%C3%A0_Marrakech_(M%C3%A9diHAL_4051961).jpg",
+    },
+    tags: ["crafts", "photography", "hidden", "shopping"],
+    priceLevel: 1,
+    intensity: "medium",
+    stepFree: false,
+    suits: ["solo", "couple", "friends"],
   },
   a2_alt2: {
     id: "a2_alt2",
@@ -114,6 +187,19 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6274,
     lng: -7.9877,
     gradient: "linear-gradient(135deg,#c4622d,#5e2a16)",
+    photo: {
+      src: "/photos/a2_alt2.webp",
+      alt: "Spice and basket stalls around the Rahba Kedima square",
+      author: "Jakub Hałun",
+      license: "CC BY 4.0",
+      sourceUrl:
+        "https://commons.wikimedia.org/wiki/File:Rahba_Kedima_in_Marrakech,_20250125_1332_7255.jpg",
+    },
+    tags: ["shopping", "food", "photography", "hidden"],
+    priceLevel: 1,
+    intensity: "low",
+    stepFree: true,
+    suits: ["solo", "couple", "family", "friends"],
   },
   a3: {
     id: "a3",
@@ -126,6 +212,18 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6322,
     lng: -7.9865,
     gradient: "linear-gradient(135deg,#a8401c,#5e2a16)",
+    photo: {
+      src: "/photos/a3.webp",
+      alt: "The zellige-tiled courtyard of the Ben Youssef Madrasa",
+      author: "Wolfgang B",
+      license: "CC BY-SA 3.0",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Coranic_School_(106589859).jpeg",
+    },
+    tags: ["history", "crafts", "photography", "culture"],
+    priceLevel: 2,
+    intensity: "low",
+    stepFree: false,
+    suits: ["solo", "couple", "family", "friends"],
   },
   a3_alt1: {
     id: "a3_alt1",
@@ -138,6 +236,19 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6314,
     lng: -7.9868,
     gradient: "linear-gradient(135deg,#7a2e12,#5e2a16)",
+    photo: {
+      src: "/photos/a3_alt1.webp",
+      alt: "The chandelier and fountain in the atrium of the Marrakech Museum",
+      author: "Mike Prince",
+      license: "CC BY 2.0",
+      sourceUrl:
+        "https://commons.wikimedia.org/wiki/File:Courtyard_with_Chandelier_and_Fountain_(5038922480).jpg",
+    },
+    tags: ["history", "crafts", "culture"],
+    priceLevel: 2,
+    intensity: "low",
+    stepFree: true,
+    suits: ["solo", "couple", "family"],
   },
   a3_alt2: {
     id: "a3_alt2",
@@ -150,6 +261,18 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6323,
     lng: -7.9909,
     gradient: "linear-gradient(135deg,#a8401c,#7a2e12)",
+    photo: {
+      src: "/photos/a3_alt2.webp",
+      alt: "The tiled courtyard of Dar El Bacha, the pasha's former palace",
+      author: "YassirZek",
+      license: "CC BY-SA 4.0",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Dar_El_Bacha_Thami_EL_Glaoui.jpg",
+    },
+    tags: ["history", "crafts", "photography", "culture"],
+    priceLevel: 2,
+    intensity: "low",
+    stepFree: true,
+    suits: ["solo", "couple", "family"],
   },
 
   // Day B — Gardens & Palaces (majorelle)
@@ -164,6 +287,18 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6417,
     lng: -8.0033,
     gradient: "linear-gradient(135deg,#2f63b8,#1f4e9c)",
+    photo: {
+      src: "/photos/b1.webp",
+      alt: "Cobalt blue walls and cacti in the Jardin Majorelle",
+      author: "Viault",
+      license: "CC BY-SA 3.0",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Le_jardin_des_majorelle_40.JPG",
+    },
+    tags: ["nature", "photography", "crafts", "culture"],
+    priceLevel: 2,
+    intensity: "low",
+    stepFree: true,
+    suits: ["solo", "couple", "family", "friends"],
   },
   b1_alt1: {
     id: "b1_alt1",
@@ -176,6 +311,18 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6132,
     lng: -8.0209,
     gradient: "linear-gradient(135deg,#1f4e9c,#163a75)",
+    photo: {
+      src: "/photos/b1_alt1.webp",
+      alt: "The pavilion and reflecting pool of the Menara gardens",
+      author: "Acp",
+      license: "CC BY-SA 3.0",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Pavillon_Menarag%C3%A4rten.jpg",
+    },
+    tags: ["nature", "photography", "wellness"],
+    priceLevel: 1,
+    intensity: "low",
+    stepFree: true,
+    suits: ["solo", "couple", "family"],
   },
   b1_alt2: {
     id: "b1_alt2",
@@ -188,6 +335,18 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6265,
     lng: -7.9944,
     gradient: "linear-gradient(135deg,#2f63b8,#0f6e5e)",
+    photo: {
+      src: "/photos/b1_alt2.webp",
+      alt: "Palm-lined paths in the Arsat Moulay Abdeslam cyber park",
+      author: "Anouar Ahdaf",
+      license: "CC BY-SA 4.0",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Arsat_Moulay_Abdeslam_cyber_park.jpg",
+    },
+    tags: ["nature", "wellness", "hidden"],
+    priceLevel: 1,
+    intensity: "low",
+    stepFree: true,
+    suits: ["solo", "couple", "family", "friends"],
   },
   b2: {
     id: "b2",
@@ -200,6 +359,18 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6216,
     lng: -7.9829,
     gradient: "linear-gradient(135deg,#1f4e9c,#163a75)",
+    photo: {
+      src: "/photos/b2.webp",
+      alt: "The great tiled courtyard of the Bahia Palace",
+      author: "Val Traveler",
+      license: "CC BY-SA 4.0",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Bahia_Palace_large_court.jpg",
+    },
+    tags: ["history", "crafts", "photography", "culture"],
+    priceLevel: 2,
+    intensity: "low",
+    stepFree: true,
+    suits: ["solo", "couple", "family", "friends"],
   },
   b2_alt1: {
     id: "b2_alt1",
@@ -212,6 +383,19 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6178,
     lng: -7.9821,
     gradient: "linear-gradient(135deg,#2f63b8,#1f4e9c)",
+    photo: {
+      src: "/photos/b2_alt1.webp",
+      alt: "The vast sunken courtyard of the ruined El Badi Palace",
+      author: "C messier",
+      license: "CC BY-SA 4.0",
+      sourceUrl:
+        "https://commons.wikimedia.org/wiki/File:%CE%9A%CE%B5%CE%BD%CF%84%CF%81%CE%B9%CE%BA%CE%AE_%CE%B1%CF%85%CE%BB%CE%AE_%CE%95%CE%BB_%CE%9C%CF%80%CE%B1%CE%BD%CF%84%CE%AF_1127.jpg",
+    },
+    tags: ["history", "photography", "nature"],
+    priceLevel: 2,
+    intensity: "medium",
+    stepFree: false,
+    suits: ["solo", "couple", "family", "friends"],
   },
   b2_alt2: {
     id: "b2_alt2",
@@ -224,6 +408,18 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6259,
     lng: -7.9834,
     gradient: "linear-gradient(135deg,#1f4e9c,#0f6e5e)",
+    photo: {
+      src: "/photos/b2_alt2.webp",
+      alt: "Carved cedar and stucco in the Dar Si Said museum",
+      author: "C messier",
+      license: "CC BY-SA 4.0",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Dar_Si_Said_1462_(retouched).jpg",
+    },
+    tags: ["history", "crafts", "hidden", "culture"],
+    priceLevel: 2,
+    intensity: "low",
+    stepFree: true,
+    suits: ["solo", "couple", "family"],
   },
   b3: {
     id: "b3",
@@ -236,6 +432,18 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6306,
     lng: -7.9877,
     gradient: "linear-gradient(135deg,#2f63b8,#0f6e5e)",
+    photo: {
+      src: "/photos/b3.webp",
+      alt: "The Islamic courtyard garden of Le Jardin Secret",
+      author: "Bernhard Holub",
+      license: "CC BY-SA 4.0",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Le_Jardin_Secret_Marrakech_Morocco.jpg",
+    },
+    tags: ["nature", "hidden", "wellness", "photography"],
+    priceLevel: 2,
+    intensity: "low",
+    stepFree: true,
+    suits: ["solo", "couple", "family", "friends"],
   },
   b3_alt1: {
     id: "b3_alt1",
@@ -248,6 +456,19 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6326,
     lng: -7.9862,
     gradient: "linear-gradient(135deg,#2f63b8,#1f4e9c)",
+    photo: {
+      src: "/photos/b3_alt1.webp",
+      alt: "Inside the Maison de la Photographie de Marrakech",
+      author: "Dragan Cestic",
+      license: "CC BY-SA 4.0",
+      sourceUrl:
+        "https://commons.wikimedia.org/wiki/File:Maison_de_la_Photographie_de_Marrakech,_a_small_photography_museum.-_House_of_Photography_in_Marrakech,_Morroco.jpg",
+    },
+    tags: ["photography", "culture", "hidden", "history"],
+    priceLevel: 2,
+    intensity: "medium",
+    stepFree: false,
+    suits: ["solo", "couple", "friends"],
   },
   b3_alt2: {
     id: "b3_alt2",
@@ -260,6 +481,18 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6306,
     lng: -7.9876,
     gradient: "linear-gradient(135deg,#1f4e9c,#5e2a16)",
+    photo: {
+      src: "/photos/b3_alt2.webp",
+      alt: "The carved dome of the Almoravid Koubba",
+      author: "R Prazeres",
+      license: "CC BY-SA 4.0",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Almoravid_Qubba_IMG_5629.jpg",
+    },
+    tags: ["history", "hidden", "culture"],
+    priceLevel: 1,
+    intensity: "low",
+    stepFree: true,
+    suits: ["solo", "couple"],
   },
 
   // Day C — Food & Rooftops (saffron)
@@ -274,6 +507,18 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6292,
     lng: -7.9866,
     gradient: "linear-gradient(135deg,#c6841a,#a9660b)",
+    photo: {
+      src: "/photos/c1.webp",
+      alt: "The medina rooftops of Marrakech seen from a terrace",
+      author: "Misa Stefanovic",
+      license: "CC BY-SA 4.0",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:02_Marrakech_Medina_rooftops.jpg",
+    },
+    tags: ["food", "photography", "nightlife"],
+    priceLevel: 3,
+    intensity: "low",
+    stepFree: false,
+    suits: ["solo", "couple", "friends"],
   },
   c1_alt1: {
     id: "c1_alt1",
@@ -286,6 +531,19 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6274,
     lng: -7.9878,
     gradient: "linear-gradient(135deg,#a9660b,#7a4a08)",
+    photo: {
+      src: "/photos/c1_alt1.webp",
+      alt: "The spice square below the terrace cafés of Rahba Kedima",
+      author: "karel291",
+      license: "CC BY 3.0",
+      sourceUrl:
+        "https://commons.wikimedia.org/wiki/File:Rahba_Kedima,_Marrakesh,_Morocco_-_panoramio_(20).jpg",
+    },
+    tags: ["food", "hidden", "photography"],
+    priceLevel: 1,
+    intensity: "low",
+    stepFree: false,
+    suits: ["solo", "couple", "family", "friends"],
   },
   c1_alt2: {
     id: "c1_alt2",
@@ -298,6 +556,19 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6198,
     lng: -7.982,
     gradient: "linear-gradient(135deg,#c6841a,#a9660b)",
+    photo: {
+      src: "/photos/c1_alt2.webp",
+      alt: "Marrakech rooftops lit up after dark",
+      author: "Frank Baulo",
+      license: "CC BY-SA 3.0",
+      sourceUrl:
+        "https://commons.wikimedia.org/wiki/File:Nightscape,_Marrakech_rooftops._-_panoramio.jpg",
+    },
+    tags: ["nightlife", "food", "photography"],
+    priceLevel: 3,
+    intensity: "low",
+    stepFree: false,
+    suits: ["couple", "friends"],
   },
   c2: {
     id: "c2",
@@ -310,6 +581,19 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6446,
     lng: -8.0157,
     gradient: "linear-gradient(135deg,#a9660b,#7a4a08)",
+    photo: {
+      src: "/photos/c2.webp",
+      alt: "A Moroccan tagine served at the table",
+      author: "BBouchra00",
+      license: "CC BY-SA 4.0",
+      sourceUrl:
+        "https://commons.wikimedia.org/wiki/File:Tajine-marocain-un-plat-varie-et-sain_(cropped).jpg",
+    },
+    tags: ["food", "culture", "hidden"],
+    priceLevel: 2,
+    intensity: "medium",
+    stepFree: true,
+    suits: ["solo", "couple", "family", "friends"],
   },
   c2_alt1: {
     id: "c2_alt1",
@@ -322,6 +606,19 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6349,
     lng: -7.9975,
     gradient: "linear-gradient(135deg,#c6841a,#7a4a08)",
+    photo: {
+      src: "/photos/c2_alt1.webp",
+      alt: "A platter of Moroccan couscous",
+      author: "Lmmima",
+      license: "CC BY-SA 4.0",
+      sourceUrl:
+        "https://commons.wikimedia.org/wiki/File:Moroccan_cuscus,_from_Casablanca,_September_2018.jpg",
+    },
+    tags: ["food", "culture"],
+    priceLevel: 3,
+    intensity: "low",
+    stepFree: true,
+    suits: ["couple", "friends"],
   },
   c2_alt2: {
     id: "c2_alt2",
@@ -334,6 +631,18 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6288,
     lng: -7.9857,
     gradient: "linear-gradient(135deg,#a9660b,#c6841a)",
+    photo: {
+      src: "/photos/c2_alt2.webp",
+      alt: "The courtyard of a traditional Marrakech riad",
+      author: "C messier",
+      license: "CC BY-SA 4.0",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Large_riad_Bahia_1321.jpg",
+    },
+    tags: ["food", "hidden", "shopping", "culture"],
+    priceLevel: 2,
+    intensity: "medium",
+    stepFree: false,
+    suits: ["solo", "couple", "family", "friends"],
   },
   c3: {
     id: "c3",
@@ -346,6 +655,19 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6272,
     lng: -7.9858,
     gradient: "linear-gradient(135deg,#c6841a,#0f6e5e)",
+    photo: {
+      src: "/photos/c3.webp",
+      alt: "Henna designs being painted onto a visitor's hands",
+      author: "Richard Allaway",
+      license: "CC BY 2.0",
+      sourceUrl:
+        "https://commons.wikimedia.org/wiki/File:Mixing_cultures_-_Henna_designs_on_tourists_hands!_(6906798890).jpg",
+    },
+    tags: ["culture", "wellness", "crafts", "hidden"],
+    priceLevel: 1,
+    intensity: "low",
+    stepFree: true,
+    suits: ["solo", "couple", "family", "friends"],
   },
   c3_alt1: {
     id: "c3_alt1",
@@ -358,6 +680,18 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.6255,
     lng: -7.987,
     gradient: "linear-gradient(135deg,#a9660b,#0f6e5e)",
+    photo: {
+      src: "/photos/c3_alt1.webp",
+      alt: "The domed, tiled interior of a Marrakech hammam",
+      author: "Robert Prazeres",
+      license: "CC BY-SA 4.0",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Marrakesh_hammam_DSCF9845.jpg",
+    },
+    tags: ["wellness", "culture", "hidden"],
+    priceLevel: 2,
+    intensity: "low",
+    stepFree: true,
+    suits: ["solo", "couple", "friends"],
   },
   c3_alt2: {
     id: "c3_alt2",
@@ -370,6 +704,19 @@ export const STOPS: Record<string, StopDetail> = {
     lat: 31.627,
     lng: -7.9865,
     gradient: "linear-gradient(135deg,#c6841a,#7a4a08)",
+    photo: {
+      src: "/photos/c3_alt2.webp",
+      alt: "A Gnaoua musician playing during an evening performance",
+      author: "Sambasoccer27",
+      license: "CC BY-SA 4.0",
+      sourceUrl:
+        "https://commons.wikimedia.org/wiki/File:%D9%85%D8%B9%D9%84%D9%85_%D8%A7%D9%84%DA%AF%D9%86%D8%A7%D9%88%D8%A9.jpg",
+    },
+    tags: ["culture", "nightlife", "hidden"],
+    priceLevel: 1,
+    intensity: "low",
+    stepFree: true,
+    suits: ["solo", "couple", "friends"],
   },
 };
 

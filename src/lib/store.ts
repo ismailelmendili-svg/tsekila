@@ -1,27 +1,27 @@
 import { create } from "zustand";
-import { QUESTIONS } from "@/lib/data/questions";
 import { SLOTS, STOPS, DAYS, DAY_BY_ID } from "@/lib/data/trip";
-import type { Answers, ChatMessage, QuestionKey, Slot } from "@/lib/types";
+import { DEFAULT_BASE } from "@/lib/data/places";
+import { analysePreferences } from "@/lib/nlp";
+import { personaliseSlots } from "@/lib/personalize";
+import type { Preferences, Slot, SortMode } from "@/lib/types";
 
 interface TripState {
-  // onboarding
-  messages: ChatMessage[];
-  step: number;
-  typing: boolean;
-  pendingMulti: string[];
-  answers: Answers;
-  completed: boolean;
+  // onboarding — a single free-text description, analysed on submit
+  draft: string;
+  preferences: Preferences | null;
+  analysing: boolean;
 
   // itinerary
   slots: Record<string, Slot>;
-  activeSlotId: string | null; // null id like "root" | "a" | "b" | "c" | slotId
+  sortMode: SortMode;
+  activeSlotId: string | null; // "root" | a day id | a slot id
 
-  bootstrapChat: () => void;
-  appendUser: (text: string) => void;
-  selectSingle: (opt: string) => void;
-  toggleMulti: (opt: string) => void;
-  submitMulti: () => void;
+  setDraft: (text: string) => void;
+  /** Analyses the text and rebuilds the itinerary around what it found. */
+  submitDescription: (text: string) => void;
+  clearPreferences: () => void;
 
+  setSortMode: (mode: SortMode) => void;
   setActive: (id: string | null) => void;
   swapStop: (slotId: string) => void;
   chooseAlternate: (slotId: string, stopId: string) => void;
@@ -33,58 +33,49 @@ const initialSlots: Record<string, Slot> = Object.fromEntries(
   SLOTS.map((s) => [s.slotId, { ...s }]),
 );
 
+/** Long enough to read as deliberate, short enough not to feel like waiting. */
+const ANALYSIS_MS = 700;
+
 export const useTripStore = create<TripState>((set, get) => ({
-  messages: [],
-  step: 0,
-  typing: false,
-  pendingMulti: [],
-  answers: {},
-  completed: false,
+  draft: "",
+  preferences: null,
+  analysing: false,
 
   slots: initialSlots,
+  sortMode: "planned",
   activeSlotId: null,
 
-  bootstrapChat: () => {
-    if (get().messages.length > 0) return;
-    set({ typing: true });
+  setDraft: (text) => set({ draft: text }),
+
+  submitDescription: (text) => {
+    const trimmed = text.trim();
+    if (!trimmed || get().analysing) return;
+
+    set({ analysing: true, draft: trimmed });
+
+    // The analysis itself is synchronous; the pause is purely so the
+    // "reading your notes" state is legible rather than a flash.
     setTimeout(() => {
+      const preferences = analysePreferences(trimmed);
+      // Someone who told us walking is hard shouldn't have to find the
+      // distance ordering themselves.
+      const wantsShortWalk =
+        preferences.access.includes("less-walking") ||
+        preferences.access.includes("step-free");
+
       set({
-        messages: [{ id: 0, from: "ai", text: QUESTIONS[0].q }],
-        typing: false,
+        preferences,
+        analysing: false,
+        sortMode: wantsShortWalk ? "nearest" : "planned",
+        slots: personaliseSlots(initialSlots, preferences, preferences.base ?? DEFAULT_BASE),
       });
-    }, 850);
+    }, ANALYSIS_MS);
   },
 
-  appendUser: (text) =>
-    set((s) => ({
-      messages: [...s.messages, { id: s.messages.length, from: "user", text }],
-    })),
+  clearPreferences: () =>
+    set({ preferences: null, draft: "", slots: initialSlots, activeSlotId: null }),
 
-  selectSingle: (opt) => {
-    const q = QUESTIONS[get().step];
-    get().appendUser(opt);
-    set((s) => ({ answers: { ...s.answers, [q.key as QuestionKey]: opt } }));
-    advance(set, get);
-  },
-
-  toggleMulti: (opt) =>
-    set((s) => ({
-      pendingMulti: s.pendingMulti.includes(opt)
-        ? s.pendingMulti.filter((x) => x !== opt)
-        : [...s.pendingMulti, opt],
-    })),
-
-  submitMulti: () => {
-    const q = QUESTIONS[get().step];
-    const sel = get().pendingMulti;
-    if (!sel.length) return;
-    get().appendUser(sel.join(" · "));
-    set((s) => ({
-      answers: { ...s.answers, [q.key as QuestionKey]: sel },
-      pendingMulti: [],
-    }));
-    advance(set, get);
-  },
+  setSortMode: (mode) => set({ sortMode: mode }),
 
   setActive: (id) => set({ activeSlotId: id }),
 
@@ -117,54 +108,14 @@ export const useTripStore = create<TripState>((set, get) => ({
 
   reset: () =>
     set({
-      messages: [],
-      step: 0,
-      typing: false,
-      pendingMulti: [],
-      answers: {},
-      completed: false,
+      draft: "",
+      preferences: null,
+      analysing: false,
       slots: initialSlots,
+      sortMode: "planned",
       activeSlotId: null,
     }),
 }));
-
-function advance(
-  set: (
-    partial:
-      | Partial<TripState>
-      | ((state: TripState) => Partial<TripState>),
-  ) => void,
-  get: () => TripState,
-) {
-  const next = get().step + 1;
-  if (next < QUESTIONS.length) {
-    set({ typing: true });
-    setTimeout(() => {
-      set((s) => ({
-        messages: [...s.messages, { id: s.messages.length, from: "ai", text: QUESTIONS[next].q }],
-        typing: false,
-        step: next,
-      }));
-    }, 950);
-  } else {
-    set({ typing: true });
-    setTimeout(() => {
-      set((s) => ({
-        messages: [
-          ...s.messages,
-          {
-            id: s.messages.length,
-            from: "ai",
-            text: "Perfect — I've woven it all into your journey. It's growing on the tree beside us. Tap any branch to explore.",
-          },
-        ],
-        typing: false,
-        completed: true,
-        step: next,
-      }));
-    }, 1100);
-  }
-}
 
 // ---- derived helpers (pure functions, not store state) ----
 
@@ -178,4 +129,4 @@ export function getAlternatesForSlot(slotId: string) {
   return slot.alternateStopIds.map((id) => STOPS[id]);
 }
 
-export { QUESTIONS, SLOTS, STOPS, DAYS, DAY_BY_ID };
+export { SLOTS, STOPS, DAYS, DAY_BY_ID };

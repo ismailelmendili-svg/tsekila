@@ -1,12 +1,11 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { MapContainer, TileLayer, Marker, Polyline, useMap } from "react-leaflet";
 import L from "leaflet";
 import { useTheme } from "next-themes";
-import { useEffect } from "react";
 import { useTripStore } from "@/lib/store";
-import { DAYS, STOPS } from "@/lib/data/trip";
+import { buildItinerary } from "@/lib/itinerary";
 import { ACCENT_VARS } from "@/lib/accent";
 import "leaflet/dist/leaflet.css";
 
@@ -30,6 +29,16 @@ function pinIcon(color: string, num: number) {
   });
 }
 
+/** Marks where the traveller is based — the point every distance is measured from. */
+function baseIcon() {
+  return L.divIcon({
+    className: "mk-base",
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
+    html: `<div style="width:18px;height:18px;border-radius:50%;border:3px solid var(--card);background:var(--foreground);box-shadow:0 3px 8px rgba(0,0,0,.4)"></div>`,
+  });
+}
+
 function FitToBounds({ points }: { points: [number, number][] }) {
   const map = useMap();
   useEffect(() => {
@@ -43,23 +52,29 @@ function FitToBounds({ points }: { points: [number, number][] }) {
 
 export function TripMap() {
   const slots = useTripStore((s) => s.slots);
+  const preferences = useTripStore((s) => s.preferences);
+  const sortMode = useTripStore((s) => s.sortMode);
   const setActive = useTripStore((s) => s.setActive);
   const { resolvedTheme } = useTheme();
   const tile = resolvedTheme === "light" ? TILE.light : TILE.dark;
 
-  const dayRoutes = useMemo(
-    () =>
-      DAYS.map((day) => {
-        const stops = day.slotIds.map((slotId) => STOPS[slots[slotId].currentStopId]);
-        return { day, stops };
-      }),
-    [slots],
+  const itinerary = useMemo(
+    () => buildItinerary(slots, preferences, sortMode),
+    [slots, preferences, sortMode],
   );
 
+  const base: [number, number] = [itinerary.base.lat, itinerary.base.lng];
+
   const allPoints = useMemo(
-    () =>
-      dayRoutes.flatMap(({ stops }) => stops.map((s) => [s.lat, s.lng] as [number, number])),
-    [dayRoutes],
+    () => [
+      base,
+      ...itinerary.days.flatMap(({ stops }) =>
+        stops.map((s) => [s.stop.lat, s.stop.lng] as [number, number]),
+      ),
+    ],
+    // `base` is derived from `itinerary`, so this covers both.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [itinerary],
   );
 
   return (
@@ -73,10 +88,12 @@ export function TripMap() {
     >
       <TileLayer key={tile.url} url={tile.url} attribution={tile.attribution} maxZoom={19} />
       <FitToBounds points={allPoints} />
-      {dayRoutes.map(({ day, stops }) => (
+
+      {/* Each day's walk drawn from the base, in the current sort order. */}
+      {itinerary.days.map(({ day, stops }) => (
         <Polyline
           key={day.id}
-          positions={stops.map((s) => [s.lat, s.lng])}
+          positions={[base, ...stops.map((s) => [s.stop.lat, s.stop.lng] as [number, number])]}
           pathOptions={{
             color: ACCENT_VARS[day.accent].deep,
             weight: 3.5,
@@ -85,13 +102,16 @@ export function TripMap() {
           }}
         />
       ))}
-      {dayRoutes.map(({ day, stops }) =>
-        stops.map((stop, i) => (
+
+      <Marker position={base} icon={baseIcon()} />
+
+      {itinerary.days.map(({ day, stops }) =>
+        stops.map((planned, i) => (
           <Marker
-            key={stop.id}
-            position={[stop.lat, stop.lng]}
+            key={planned.slotId}
+            position={[planned.stop.lat, planned.stop.lng]}
             icon={pinIcon(ACCENT_VARS[day.accent].deep, i + 1)}
-            eventHandlers={{ click: () => setActive(day.slotIds[i]) }}
+            eventHandlers={{ click: () => setActive(planned.slotId) }}
           />
         )),
       )}
