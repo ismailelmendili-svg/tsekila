@@ -5,7 +5,8 @@ import { MapContainer, TileLayer, Marker, Polyline, useMap } from "react-leaflet
 import L from "leaflet";
 import { useTheme } from "next-themes";
 import { useTripStore } from "@/lib/store";
-import { buildItinerary } from "@/lib/itinerary";
+import { useItinerary } from "@/lib/use-itinerary";
+import type { DayPlan } from "@/lib/itinerary";
 import { ACCENT_VARS } from "@/lib/accent";
 import "leaflet/dist/leaflet.css";
 
@@ -50,18 +51,47 @@ function FitToBounds({ points }: { points: [number, number][] }) {
   return null;
 }
 
+/**
+ * A day's path.
+ *
+ * Solid when it is a real route from the directions service, dashed when it is
+ * still the straight line between stops — so a route that has not arrived (or
+ * cannot, for a mode nobody routes) reads as an approximation rather than
+ * quietly passing for streets that exist.
+ */
+function DayPath({ plan }: { plan: DayPlan }) {
+  const colour = ACCENT_VARS[plan.day.accent].deep;
+
+  const positions = useMemo<[number, number][]>(
+    () =>
+      plan.route
+        ? plan.route.coordinates
+        : plan.points.map((p) => [p.lat, p.lng] as [number, number]),
+    [plan.route, plan.points],
+  );
+
+  if (positions.length < 2) return null;
+
+  return (
+    <Polyline
+      positions={positions}
+      pathOptions={{
+        color: colour,
+        weight: plan.route ? 4.5 : 3.5,
+        dashArray: plan.route ? undefined : "2 9",
+        opacity: plan.route ? 0.9 : 0.7,
+        lineJoin: "round",
+        lineCap: "round",
+      }}
+    />
+  );
+}
+
 export function TripMap() {
-  const slots = useTripStore((s) => s.slots);
-  const preferences = useTripStore((s) => s.preferences);
-  const sortMode = useTripStore((s) => s.sortMode);
   const setActive = useTripStore((s) => s.setActive);
+  const itinerary = useItinerary();
   const { resolvedTheme } = useTheme();
   const tile = resolvedTheme === "light" ? TILE.light : TILE.dark;
-
-  const itinerary = useMemo(
-    () => buildItinerary(slots, preferences, sortMode),
-    [slots, preferences, sortMode],
-  );
 
   const base: [number, number] = [itinerary.base.lat, itinerary.base.lng];
 
@@ -89,18 +119,9 @@ export function TripMap() {
       <TileLayer key={tile.url} url={tile.url} attribution={tile.attribution} maxZoom={19} />
       <FitToBounds points={allPoints} />
 
-      {/* Each day's walk drawn from the base, in the current sort order. */}
-      {itinerary.days.map(({ day, stops }) => (
-        <Polyline
-          key={day.id}
-          positions={[base, ...stops.map((s) => [s.stop.lat, s.stop.lng] as [number, number])]}
-          pathOptions={{
-            color: ACCENT_VARS[day.accent].deep,
-            weight: 3.5,
-            dashArray: "2 9",
-            opacity: 0.85,
-          }}
-        />
+      {/* Each day's path from the base, following real streets where we have them. */}
+      {itinerary.days.map((plan) => (
+        <DayPath key={`${plan.day.id}-${plan.routeKey}`} plan={plan} />
       ))}
 
       <Marker position={base} icon={baseIcon()} />

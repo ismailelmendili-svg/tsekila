@@ -3,7 +3,8 @@ import { SLOTS, STOPS, DAYS, DAY_BY_ID } from "@/lib/data/trip";
 import { DEFAULT_BASE } from "@/lib/data/places";
 import { analysePreferences } from "@/lib/nlp";
 import { personaliseSlots } from "@/lib/personalize";
-import type { Preferences, Slot, SortMode } from "@/lib/types";
+import { buildBoard } from "@/lib/board";
+import type { Board, Preferences, RouteEntry, Slot, SortMode, TravelMode } from "@/lib/types";
 
 interface TripState {
   // onboarding — a single free-text description, analysed on submit
@@ -13,8 +14,17 @@ interface TripState {
 
   // itinerary
   slots: Record<string, Slot>;
+  /** Which slots sit on which day, and in what order. Dragging rewrites this. */
+  board: Board;
+  /** True once the traveller has dragged anything, so the UI stops calling the order ours. */
+  customised: boolean;
   sortMode: SortMode;
   activeSlotId: string | null; // "root" | a day id | a slot id
+
+  // routing
+  travelMode: TravelMode;
+  /** Real routes by `routeKey`, filled in by `RouteSync` as they arrive. */
+  routes: Record<string, RouteEntry>;
 
   setDraft: (text: string) => void;
   /** Analyses the text and rebuilds the itinerary around what it found. */
@@ -26,12 +36,20 @@ interface TripState {
   swapStop: (slotId: string) => void;
   chooseAlternate: (slotId: string, stopId: string) => void;
 
+  /** Commits a rearranged board. Whatever the traveller dropped is now the plan. */
+  commitBoard: (board: Board) => void;
+
+  setTravelMode: (mode: TravelMode) => void;
+  setRouteEntry: (key: string, entry: RouteEntry) => void;
+
   reset: () => void;
 }
 
 const initialSlots: Record<string, Slot> = Object.fromEntries(
   SLOTS.map((s) => [s.slotId, { ...s }]),
 );
+
+const initialBoard = buildBoard(null);
 
 /** Long enough to read as deliberate, short enough not to feel like waiting. */
 const ANALYSIS_MS = 700;
@@ -42,8 +60,13 @@ export const useTripStore = create<TripState>((set, get) => ({
   analysing: false,
 
   slots: initialSlots,
+  board: initialBoard,
+  customised: false,
   sortMode: "planned",
   activeSlotId: null,
+
+  travelMode: "walking",
+  routes: {},
 
   setDraft: (text) => set({ draft: text }),
 
@@ -68,12 +91,23 @@ export const useTripStore = create<TripState>((set, get) => ({
         analysing: false,
         sortMode: wantsShortWalk ? "nearest" : "planned",
         slots: personaliseSlots(initialSlots, preferences, preferences.base ?? DEFAULT_BASE),
+        // A fresh reading of the notes replaces the arrangement rather than
+        // trying to merge with it.
+        board: buildBoard(preferences),
+        customised: false,
       });
     }, ANALYSIS_MS);
   },
 
   clearPreferences: () =>
-    set({ preferences: null, draft: "", slots: initialSlots, activeSlotId: null }),
+    set({
+      preferences: null,
+      draft: "",
+      slots: initialSlots,
+      board: initialBoard,
+      customised: false,
+      activeSlotId: null,
+    }),
 
   setSortMode: (mode) => set({ sortMode: mode }),
 
@@ -106,14 +140,28 @@ export const useTripStore = create<TripState>((set, get) => ({
       return { slots: { ...s.slots, [slotId]: updated } };
     }),
 
+  commitBoard: (board) =>
+    // A drop is an explicit statement of order, so it also takes the itinerary
+    // off distance sorting — otherwise the arrangement would spring straight
+    // back and the drag would look broken.
+    set({ board, customised: true, sortMode: "planned" }),
+
+  setTravelMode: (mode) => set({ travelMode: mode }),
+
+  setRouteEntry: (key, entry) => set((s) => ({ routes: { ...s.routes, [key]: entry } })),
+
   reset: () =>
     set({
       draft: "",
       preferences: null,
       analysing: false,
       slots: initialSlots,
+      board: initialBoard,
+      customised: false,
       sortMode: "planned",
       activeSlotId: null,
+      travelMode: "walking",
+      routes: {},
     }),
 }));
 

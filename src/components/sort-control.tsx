@@ -2,16 +2,22 @@
 
 import { ArrowDownWideNarrow } from "lucide-react";
 import { useTripStore } from "@/lib/store";
-import { SORT_HINTS, SORT_LABELS } from "@/lib/itinerary";
+import { sortHint, sortLabel } from "@/lib/itinerary";
 import type { SortMode } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const MODES: SortMode[] = ["planned", "nearest"];
 
-/** Segmented control for how stops are ordered — by plan, or by distance. */
+/**
+ * Segmented control for how stops are ordered — by plan, or by distance.
+ *
+ * Once the traveller has rearranged the board the first option is *their*
+ * order, so it relabels itself rather than pretending it is still ours.
+ */
 export function SortControl({ className }: { className?: string }) {
   const sortMode = useTripStore((s) => s.sortMode);
   const setSortMode = useTripStore((s) => s.setSortMode);
+  const customised = useTripStore((s) => s.customised);
 
   return (
     <div className={className}>
@@ -40,13 +46,13 @@ export function SortControl({ className }: { className?: string }) {
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {SORT_LABELS[mode]}
+              {sortLabel(mode, customised)}
             </button>
           );
         })}
       </div>
       <p className="mt-1.5 px-1 text-[11.5px] font-medium text-muted-foreground">
-        {SORT_HINTS[sortMode]}
+        {sortHint(sortMode, customised)}
       </p>
     </div>
   );

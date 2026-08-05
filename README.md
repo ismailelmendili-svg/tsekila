@@ -18,6 +18,24 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
+## Map routing
+
+Paths between stops are drawn with the [Mapbox Directions API](https://docs.mapbox.com/api/navigation/directions/).
+Add a token to `.env.local`:
+
+```bash
+MAPBOX_TOKEN=pk.your_token_here
+```
+
+It is read only by the `/api/directions` route handler, so it never reaches the
+browser. Without it the app still runs: days fall back to dashed straight lines
+and estimated distances, which the UI marks with a `~`.
+
+The travel-mode toggle covers walking (the default) and driving. Transit is
+wired through state and UI but has no provider — Mapbox Directions has no
+transit profile — so selecting it falls back to straight lines. Adding one is a
+single entry in `MAPBOX_PROFILE` in `src/lib/routing.ts`.
+
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
 ## Learn More

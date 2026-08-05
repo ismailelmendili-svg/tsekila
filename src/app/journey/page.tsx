@@ -5,7 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { Map as MapIcon } from "lucide-react";
 import { useTripStore } from "@/lib/store";
-import { buildItinerary } from "@/lib/itinerary";
+import { useItinerary } from "@/lib/use-itinerary";
 import { computeTreeLayout } from "@/lib/layout";
 import { formatDistance } from "@/lib/geo";
 import { tripBadges } from "@/lib/badges";
@@ -35,15 +35,9 @@ const pathVariants = {
 };
 
 export default function TreePage() {
-  const slots = useTripStore((s) => s.slots);
   const preferences = useTripStore((s) => s.preferences);
-  const sortMode = useTripStore((s) => s.sortMode);
   const setActive = useTripStore((s) => s.setActive);
-
-  const itinerary = useMemo(
-    () => buildItinerary(slots, preferences, sortMode),
-    [slots, preferences, sortMode],
-  );
+  const itinerary = useItinerary();
 
   // The tree grows from whatever the itinerary currently is, so trimming days
   // or reordering by distance reshapes it rather than desyncing from the list.
@@ -86,7 +80,7 @@ export default function TreePage() {
             </h1>
             <div className="mt-1 text-[12.5px] font-medium text-muted-foreground">
               {itinerary.days.length} days · {itinerary.totalStops} stops ·{" "}
-              {formatDistance(itinerary.totalDistanceKm)} on foot
+              {formatDistance(itinerary.totalDistanceKm)}
             </div>
           </div>
           <Link

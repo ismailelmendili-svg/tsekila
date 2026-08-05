@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { Bookmark, Share2, Check, MapPin, Footprints, Clock3 } from "lucide-react";
 import { useTripStore } from "@/lib/store";
-import { buildItinerary } from "@/lib/itinerary";
+import { useItinerary } from "@/lib/use-itinerary";
+import { TRAVEL_ADVERB } from "@/lib/routing";
 import { formatDistance } from "@/lib/geo";
 import { ACCENT_VARS } from "@/lib/accent";
 import { formatMinutes } from "@/lib/duration";
@@ -22,17 +23,11 @@ const itemVariants = {
 };
 
 export default function SummaryPage() {
-  const slots = useTripStore((s) => s.slots);
-  const preferences = useTripStore((s) => s.preferences);
-  const sortMode = useTripStore((s) => s.sortMode);
   const setActive = useTripStore((s) => s.setActive);
   const [saved, setSaved] = useState(false);
   const [shared, setShared] = useState(false);
 
-  const itinerary = useMemo(
-    () => buildItinerary(slots, preferences, sortMode),
-    [slots, preferences, sortMode],
-  );
+  const itinerary = useItinerary();
 
   function handleSave() {
     setSaved(true);
@@ -42,7 +37,9 @@ export default function SummaryPage() {
   async function handleShare() {
     const text = `My Marrakech journey: ${itinerary.days.length} days, ${
       itinerary.totalStops
-    } stops, ${formatDistance(itinerary.totalDistanceKm)} on foot.\n${itinerary.days
+    } stops, ${formatDistance(itinerary.totalDistanceKm)} ${
+      TRAVEL_ADVERB[itinerary.travelMode]
+    }.\n${itinerary.days
       .map(
         (d) =>
           `Day ${d.day.dayNumber} — ${d.day.label}: ${d.stops
@@ -84,7 +81,7 @@ export default function SummaryPage() {
           variants={itemVariants}
           icon={<Footprints size={16} />}
           value={formatDistance(itinerary.totalDistanceKm)}
-          label="On foot"
+          label={TRAVEL_ADVERB[itinerary.travelMode]}
           isText
         />
         <StatTile

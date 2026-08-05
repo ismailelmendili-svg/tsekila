@@ -40,6 +40,7 @@ export function DetailSheet() {
   const activeSlotId = useTripStore((s) => s.activeSlotId);
   const setActive = useTripStore((s) => s.setActive);
   const slots = useTripStore((s) => s.slots);
+  const board = useTripStore((s) => s.board);
   const preferences = useTripStore((s) => s.preferences);
   const swapStop = useTripStore((s) => s.swapStop);
   const chooseAlternate = useTripStore((s) => s.chooseAlternate);
@@ -71,11 +72,14 @@ export function DetailSheet() {
       .sort((a, b) => a.km - b.km);
   }, [active, slots, base]);
 
+  // Read off the board, not the day's original slot list — otherwise a stop the
+  // traveller dragged to another day would still be listed under this one.
   const dayChildren = useMemo(() => {
     if (active?.kind !== "day") return [];
-    const d = DAY_BY_ID[active.dayId];
-    return d.slotIds.map((slotId) => ({ slotId, stop: STOPS[slots[slotId].currentStopId] }));
-  }, [active, slots]);
+    return (board.days[active.dayId] ?? [])
+      .filter((slotId) => slots[slotId])
+      .map((slotId) => ({ slotId, stop: STOPS[slots[slotId].currentStopId] }));
+  }, [active, board, slots]);
 
   const rootChildren = useMemo(() => {
     if (active?.kind !== "root") return [];

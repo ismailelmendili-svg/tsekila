@@ -1,12 +1,20 @@
-import type { Coordinates } from "@/lib/types";
+import type { Coordinates, TravelMode } from "@/lib/types";
 
 const EARTH_RADIUS_KM = 6371;
 
 /**
- * Average walking speed through the medina. Deliberately below the usual
- * 5 km/h: the souks are crowded and the lanes rarely run straight.
+ * Average speeds through Marrakech. Walking is deliberately below the usual
+ * 5 km/h — the souks are crowded and the lanes rarely run straight — and
+ * driving is well below an open road, because most of the medina is closed to
+ * cars and the rest is not quick.
+ *
+ * These are only used until real directions arrive; see `lib/routing`.
  */
-const WALK_KMH = 3.8;
+const SPEED_KMH: Record<TravelMode, number> = {
+  walking: 3.8,
+  driving: 20,
+  transit: 12,
+};
 
 /**
  * Straight-line distances underestimate real walking, because you follow
@@ -36,9 +44,14 @@ export function formatDistance(km: number): string {
   return `${km.toFixed(1)} km`;
 }
 
+/** Rough minutes for a straight-line distance, in the given mode. */
+export function travelMinutes(km: number, mode: TravelMode = "walking"): number {
+  return Math.round((km * STREET_FACTOR * 60) / SPEED_KMH[mode]);
+}
+
 /** Rough on-foot minutes for a straight-line distance. */
 export function walkMinutes(km: number): number {
-  return Math.round((km * STREET_FACTOR * 60) / WALK_KMH);
+  return travelMinutes(km, "walking");
 }
 
 /** Ascending distance from `origin`. Does not mutate the input. */

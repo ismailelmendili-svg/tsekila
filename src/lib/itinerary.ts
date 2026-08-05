@@ -1,15 +1,19 @@
 import { DAYS, STOPS } from "@/lib/data/trip";
 import { DEFAULT_BASE } from "@/lib/data/places";
-import { haversineKm, nearestNeighbourOrder, routeLegsKm, walkMinutes } from "@/lib/geo";
-import { stopsPerDay, visibleDayCount } from "@/lib/personalize";
+import { haversineKm, nearestNeighbourOrder, routeLegsKm, travelMinutes } from "@/lib/geo";
+import { routeKey } from "@/lib/routing";
 import { parseVisitMinutes } from "@/lib/duration";
 import type {
+  Board,
   Coordinates,
   Day,
   Preferences,
+  RouteEntry,
+  RouteLine,
   Slot,
   SortMode,
   StopDetail,
+  TravelMode,
 } from "@/lib/types";
 
 export interface PlannedStop {
@@ -17,7 +21,7 @@ export interface PlannedStop {
   stop: StopDetail;
   /** Straight-line distance from the traveller's base. */
   fromBaseKm: number;
-  /** Distance walked to get here from the previous stop (or the base). */
+  /** Distance travelled to get here from the previous stop (or the base). */
   legKm: number;
   legMinutes: number;
 }
@@ -25,71 +29,125 @@ export interface PlannedStop {
 export interface DayPlan {
   day: Day;
   stops: PlannedStop[];
-  /** Total walking distance for the day, base included. */
+  /** Total distance for the day, base included. */
   distanceKm: number;
-  /** Time at the stops plus time on foot between them. */
+  /** Time at the stops plus time spent getting between them. */
   minutes: number;
+  /** Base then every stop, in order — exactly what gets routed. */
+  points: Coordinates[];
+  /** Identifies this day's routing request; see `lib/routing`. */
+  routeKey: string;
+  /** The real path, once the directions service has returned one. */
+  route: RouteLine | null;
+  routeStatus: RouteEntry["status"] | "idle";
+  /** True when the numbers above are measured rather than estimated. */
+  measured: boolean;
+}
+
+/** A stop sitting in the master list rather than on a day. */
+export interface UnplannedStop {
+  slotId: string;
+  stop: StopDetail;
+  fromBaseKm: number;
 }
 
 export interface Itinerary {
   base: Coordinates & { name?: string };
   days: DayPlan[];
+  /** The master list the board drags from. */
+  unassigned: UnplannedStop[];
+  travelMode: TravelMode;
   totalStops: number;
   totalDistanceKm: number;
   totalMinutes: number;
 }
 
+export interface ItineraryInput {
+  slots: Record<string, Slot>;
+  board: Board;
+  prefs: Preferences | null;
+  sortMode: SortMode;
+  travelMode: TravelMode;
+  /** Real routes by `routeKey`. Missing entries fall back to estimates. */
+  routes?: Record<string, RouteEntry>;
+}
+
 /**
- * The single source of truth behind the tree, list, map and summary views.
+ * The single source of truth behind the tree, board, map and summary views.
  *
  * Pure and cheap, so callers just wrap it in `useMemo` over the store slices
  * they already subscribe to — no derived state living in the store, nothing to
- * keep in sync.
+ * keep in sync. See `useItinerary` for the hook every view actually uses.
+ *
+ * What a day *contains* comes from the board, which is what dragging rewrites.
+ * `sortMode` only decides the order within it.
  */
-export function buildItinerary(
-  slots: Record<string, Slot>,
-  prefs: Preferences | null,
-  sortMode: SortMode,
-): Itinerary {
+export function buildItinerary({
+  slots,
+  board,
+  prefs,
+  sortMode,
+  travelMode,
+  routes = {},
+}: ItineraryInput): Itinerary {
   const base = prefs?.base ?? DEFAULT_BASE;
-  const dayCount = visibleDayCount(prefs, DAYS.length);
 
-  const days: DayPlan[] = DAYS.slice(0, dayCount).map((day) => {
-    const available = day.slotIds.filter((id) => slots[id]);
-    const keep = stopsPerDay(prefs, available.length);
-
-    // Trimming happens before ordering so a relaxed day keeps the *best*
-    // stops, not just whichever two happen to sort first.
-    const entries = available.slice(0, keep).map((slotId) => ({
-      slotId,
-      stop: STOPS[slots[slotId].currentStopId],
-    }));
+  const days: DayPlan[] = DAYS.filter((day) => board.days[day.id]).map((day) => {
+    const entries = (board.days[day.id] ?? [])
+      .filter((slotId) => slots[slotId])
+      .map((slotId) => ({ slotId, stop: STOPS[slots[slotId].currentStopId] }));
 
     const ordered = orderEntries(entries, base, sortMode);
-    const legs = routeLegsKm(
+    const points: Coordinates[] = [base, ...ordered.map((e) => e.stop)];
+    const key = routeKey(points, travelMode);
+    const entry = routes[key];
+    const route = entry?.status === "ready" ? entry.route : null;
+
+    // A real route reports a distance and duration per hop; without one we fall
+    // back to crow-flight with an urban detour factor.
+    const estimated = routeLegsKm(
       ordered.map((e) => e.stop),
       base,
     );
+    const usable = route && route.legs.length === ordered.length ? route.legs : null;
 
     const stops: PlannedStop[] = ordered.map((entry, i) => ({
       slotId: entry.slotId,
       stop: entry.stop,
       fromBaseKm: haversineKm(base, entry.stop),
-      legKm: legs[i],
-      legMinutes: walkMinutes(legs[i]),
+      legKm: usable ? usable[i].distanceKm : estimated[i],
+      legMinutes: usable ? usable[i].minutes : travelMinutes(estimated[i], travelMode),
     }));
 
-    const distanceKm = legs.reduce((sum, km) => sum + km, 0);
-    const minutes =
-      stops.reduce((sum, s) => sum + parseVisitMinutes(s.stop.visit), 0) +
-      stops.reduce((sum, s) => sum + s.legMinutes, 0);
+    const distanceKm = route ? route.distanceKm : estimated.reduce((sum, km) => sum + km, 0);
+    const travel = route ? route.minutes : stops.reduce((sum, s) => sum + s.legMinutes, 0);
+    const minutes = stops.reduce((sum, s) => sum + parseVisitMinutes(s.stop.visit), 0) + travel;
 
-    return { day, stops, distanceKm, minutes };
+    return {
+      day,
+      stops,
+      distanceKm,
+      minutes,
+      points,
+      routeKey: key,
+      route,
+      routeStatus: entry?.status ?? "idle",
+      measured: route !== null,
+    };
   });
+
+  const unassigned: UnplannedStop[] = board.unassigned
+    .filter((slotId) => slots[slotId])
+    .map((slotId) => {
+      const stop = STOPS[slots[slotId].currentStopId];
+      return { slotId, stop, fromBaseKm: haversineKm(base, stop) };
+    });
 
   return {
     base,
     days,
+    unassigned,
+    travelMode,
     totalStops: days.reduce((sum, d) => sum + d.stops.length, 0),
     totalDistanceKm: days.reduce((sum, d) => sum + d.distanceKm, 0),
     totalMinutes: days.reduce((sum, d) => sum + d.minutes, 0),
@@ -112,12 +170,38 @@ function orderEntries(entries: Entry[], base: Coordinates, mode: SortMode): Entr
   return ordered.map((stop) => entries.find((e) => e.stop.id === stop.id)!);
 }
 
-export const SORT_LABELS: Record<SortMode, string> = {
+/**
+ * The board arrangement a view is currently showing, which is not the stored
+ * one when the list is sorted by distance. Dropping commits this, so what the
+ * traveller rearranged is what gets saved.
+ */
+export function displayedBoard(itinerary: Itinerary): Board {
+  return {
+    days: Object.fromEntries(
+      itinerary.days.map((d) => [d.day.id, d.stops.map((s) => s.slotId)]),
+    ),
+    unassigned: itinerary.unassigned.map((u) => u.slotId),
+  };
+}
+
+const SORT_LABELS: Record<SortMode, string> = {
   planned: "Plan order",
   nearest: "Nearest first",
 };
 
-export const SORT_HINTS: Record<SortMode, string> = {
+const SORT_HINTS: Record<SortMode, string> = {
   planned: "The order we curated, day by day.",
   nearest: "Least walking — each stop is the closest one from the last.",
 };
+
+/**
+ * Once the traveller has dragged something, "the plan" is theirs rather than
+ * ours, and the control should stop claiming otherwise.
+ */
+export function sortLabel(mode: SortMode, customised: boolean): string {
+  return mode === "planned" && customised ? "Your order" : SORT_LABELS[mode];
+}
+
+export function sortHint(mode: SortMode, customised: boolean): string {
+  return mode === "planned" && customised ? "Exactly as you arranged it." : SORT_HINTS[mode];
+}

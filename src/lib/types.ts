@@ -102,7 +102,56 @@ export interface Day {
 // ---- ordering -------------------------------------------------------------
 
 /**
- * `planned` keeps the curated narrative order; `nearest` reorders each day by
- * distance, chaining stops into the shortest walk it can find.
+ * `planned` keeps whatever order the board is in — curated to begin with, the
+ * traveller's own once they have dragged something; `nearest` reorders each day
+ * by distance, chaining stops into the shortest walk it can find.
  */
 export type SortMode = "planned" | "nearest";
+
+/**
+ * Which slots sit in which day, and in what order. This is what dragging
+ * rewrites, and the only thing that decides what a day contains.
+ *
+ * `unassigned` is the master list the board drags from: stops personalisation
+ * trimmed out, plus anything the traveller has pulled off a day.
+ */
+export interface Board {
+  /** slotIds per day id, in walking order. */
+  days: Record<string, string[]>;
+  /** slotIds not scheduled anywhere. */
+  unassigned: string[];
+}
+
+// ---- travel / routing -----------------------------------------------------
+
+/**
+ * How the traveller gets between stops. `walking` is the default — the medina
+ * is barely drivable — and the other two exist so the toggle is wired end to
+ * end. See MAPBOX_PROFILE in `lib/routing` for what each maps onto.
+ */
+export type TravelMode = "walking" | "driving" | "transit";
+
+/** One hop of a real route, as measured by the directions service. */
+export interface RouteLeg {
+  distanceKm: number;
+  minutes: number;
+}
+
+/** A real path between points, not the straight line between them. */
+export interface RouteLine {
+  /** [lat, lng] pairs in Leaflet's order, ready to hand to a Polyline. */
+  coordinates: [number, number][];
+  distanceKm: number;
+  minutes: number;
+  /** One entry per hop, so each stop can show a real "time from the last one". */
+  legs: RouteLeg[];
+}
+
+/**
+ * Routing is remote and optional — no token, no network, no transit provider —
+ * so every consumer has to cope with not having a line yet.
+ */
+export type RouteEntry =
+  | { status: "loading" }
+  | { status: "ready"; route: RouteLine }
+  | { status: "unavailable"; reason: string };
